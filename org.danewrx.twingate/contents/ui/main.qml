@@ -266,6 +266,7 @@ PlasmoidItem {
                             // Shrinks (and elides the name) before it can reach the wordmark or the switch.
                             Layout.fillWidth: true
                             Layout.maximumWidth: implicitWidth
+                            Layout.rightMargin: Kirigami.Units.largeSpacing
                             Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium + leftPadding + rightPadding
                             contentItem: RowLayout {
                                 spacing: Kirigami.Units.smallSpacing
