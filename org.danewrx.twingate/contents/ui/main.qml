@@ -16,6 +16,7 @@ PlasmoidItem {
     property var items:     []         // from `twingate-notifier resources` (JSON), only while online
     property string networkName: ""
     property string host: ""
+    property var accounts: []          // from `twingate account list`: { email, slug, network, current }
     property double upSince: 0
     property double nowMs: Date.now()
     readonly property string uptimeText: {
@@ -96,6 +97,10 @@ PlasmoidItem {
                 if (st !== "online") root.upSince = 0
                 if (st === "online") root.refreshResources()
                 else { root.items = []; root.networkName = ""; root.host = "" }
+            } else if (source === root.accountsCmd) {
+                // columns: EMAIL NETWORK NETWORK-URL [*]; the CLI's account id is email:<first label of the URL>
+                root.accounts = out.split("\n").slice(1).map(l => l.split("\t").map(c => c.trim())).filter(c => c.length >= 3 && c[0])
+                    .map(c => ({ email: c[0], network: c[1], slug: c[2].split(".")[0], current: c[3] === "*" }))
             } else if (source === "twingate-notifier resources") {
                 try {
                     const j = JSON.parse(out)
@@ -151,7 +156,16 @@ PlasmoidItem {
         xhr.send()
     }
     readonly property string statusCmd: "twingate status -v"
-    function refresh() { exec.connectSource(statusCmd) }
+    readonly property string accountsCmd: "twingate account list"
+    function refresh() { exec.connectSource(statusCmd); exec.connectSource(accountsCmd) }
+    // Like start/stop, the CLI runs `sudo` itself, so run the whole command through pkexec. The slug comes from the CLI's
+    // own output, so keep it to the characters a hostname/email can have before it goes near a shell.
+    function switchAccount(a) {
+        if (pending || a.current || !/^[\w.+-]+@[\w.-]+$/.test(a.email) || !/^[\w-]+$/.test(a.slug)) return
+        pending = "start"
+        pendingSince = Date.now()
+        exec.connectSource("echo y | pkexec twingate account switch " + a.email + ":" + a.slug)
+    }
     function refreshResources() { exec.connectSource("twingate-notifier resources") }
     // `twingate start/stop` just run `sudo systemctl`, which cannot prompt from here; pkexec shows a KDE dialog instead.
     function setOnline(on) {
@@ -245,6 +259,31 @@ PlasmoidItem {
                             tintColor: Kirigami.Theme.textColor
                         }
                         Item { Layout.fillWidth: true }
+                        QQC2.ToolButton { // only worth showing with more than one account on the CLI
+                            visible: root.accounts.length > 1
+                            enabled: !root.pending
+                            icon.name: "system-switch-user-symbolic"
+                            text: root.accounts.find(a => a.current)?.network ?? ""
+                            display: QQC2.AbstractButton.TextBesideIcon
+                            QQC2.ToolTip.text: i18n("Switch account")
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            onClicked: accountMenu.open()
+                            QQC2.Menu {
+                                id: accountMenu
+                                y: parent.height
+                                Repeater {
+                                    model: root.accounts
+                                    QQC2.MenuItem {
+                                        required property var modelData
+                                        text: modelData.network + " — " + modelData.slug + ".twingate.com"
+                                        checkable: true
+                                        checked: modelData.current
+                                        onTriggered: root.switchAccount(modelData)
+                                    }
+                                }
+                            }
+                        }
                         QQC2.Switch {
                             enabled: root.link !== "missing" && !root.pending
                             checked: root.active
