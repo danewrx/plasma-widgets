@@ -266,34 +266,18 @@ PlasmoidItem {
                             // Shrinks (and elides the name) before it can reach the wordmark or the switch.
                             Layout.fillWidth: true
                             Layout.maximumWidth: implicitWidth
-                            Layout.minimumWidth: Kirigami.Units.iconSizes.small * 2 + Kirigami.Units.smallSpacing * 6
-                            leftPadding: Kirigami.Units.smallSpacing * 2
-                            rightPadding: Kirigami.Units.smallSpacing * 2
-                            background: Rectangle { // soft pill that sits on the banner like the status chips
-                                radius: height / 2
-                                color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.2 : parent.hovered || accountMenu.visible ? 0.14 : 0.08)
-                                border.width: 1
-                                border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
-                                Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
-                            }
+                            Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium + leftPadding + rightPadding
                             contentItem: RowLayout {
                                 spacing: Kirigami.Units.smallSpacing
                                 Kirigami.Icon {
-                                    source: "user-identity-symbolic"
-                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                    source: "system-switch-user-symbolic"
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                                 }
                                 QQC2.Label {
                                     Layout.fillWidth: true
                                     text: root.accounts.find(a => a.current)?.network ?? ""
-                                    font.bold: true
                                     elide: Text.ElideRight
-                                }
-                                Kirigami.Icon {
-                                    source: "arrow-down-symbolic"
-                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                                    opacity: 0.7
                                 }
                             }
                             QQC2.ToolTip.text: i18n("Switch account")
@@ -302,12 +286,12 @@ PlasmoidItem {
                             onClicked: accountMenu.open()
                             QQC2.Menu {
                                 id: accountMenu
-                                y: parent.height + Kirigami.Units.smallSpacing
+                                y: parent.height
                                 Repeater {
                                     model: root.accounts
                                     QQC2.MenuItem {
                                         required property var modelData
-                                        text: modelData.network + "  ·  " + modelData.slug + ".twingate.com"
+                                        text: modelData.network + " — " + modelData.slug + ".twingate.com"
                                         checkable: true
                                         checked: modelData.current
                                         onTriggered: {
