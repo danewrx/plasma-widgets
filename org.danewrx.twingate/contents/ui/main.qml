@@ -16,6 +16,7 @@ PlasmoidItem {
     property var items:     []         // from `twingate-notifier resources` (JSON), only while online
     property string networkName: ""
     property string host: ""
+    property var accounts: []          // from `twingate account list`: { email, slug, network, current }
     property double upSince: 0
     property double nowMs: Date.now()
     readonly property string uptimeText: {
@@ -96,6 +97,10 @@ PlasmoidItem {
                 if (st !== "online") root.upSince = 0
                 if (st === "online") root.refreshResources()
                 else { root.items = []; root.networkName = ""; root.host = "" }
+            } else if (source === root.accountsCmd) {
+                // columns: EMAIL NETWORK NETWORK-URL [*]; the CLI's account id is email:<first label of the URL>
+                root.accounts = out.split("\n").slice(1).map(l => l.split("\t").map(c => c.trim())).filter(c => c.length >= 3 && c[0])
+                    .map(c => ({ email: c[0], network: c[1], slug: c[2].split(".")[0], current: c[3] === "*" }))
             } else if (source === "twingate-notifier resources") {
                 try {
                     const j = JSON.parse(out)
@@ -151,7 +156,16 @@ PlasmoidItem {
         xhr.send()
     }
     readonly property string statusCmd: "twingate status -v"
-    function refresh() { exec.connectSource(statusCmd) }
+    readonly property string accountsCmd: "twingate account list"
+    function refresh() { exec.connectSource(statusCmd); exec.connectSource(accountsCmd) }
+    // Like start/stop, the CLI runs `sudo` itself, so run the whole command through pkexec. The slug comes from the CLI's
+    // own output, so keep it to the characters a hostname/email can have before it goes near a shell.
+    function switchAccount(a) {
+        if (pending || a.current || !/^[\w.+-]+@[\w.-]+$/.test(a.email) || !/^[\w-]+$/.test(a.slug)) return
+        pending = "start"
+        pendingSince = Date.now()
+        exec.connectSource("echo y | pkexec twingate account switch " + a.email + ":" + a.slug)
+    }
     function refreshResources() { exec.connectSource("twingate-notifier resources") }
     // `twingate start/stop` just run `sudo systemctl`, which cannot prompt from here; pkexec shows a KDE dialog instead.
     function setOnline(on) {
@@ -241,10 +255,90 @@ PlasmoidItem {
                         IconView { // wordmark: follows the theme text color (white on dark, black on light), not the state
                             Layout.preferredHeight: Kirigami.Units.gridUnit * 1.5
                             Layout.preferredWidth: Layout.preferredHeight * 748 / 166
+                            Layout.minimumWidth: Layout.preferredWidth
                             value: Qt.resolvedUrl("../icons/twingate-wordmark.png").toString()
                             tintColor: Kirigami.Theme.textColor
                         }
-                        Item { Layout.fillWidth: true }
+                        Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
+                        QQC2.ToolButton { // only worth showing with more than one account on the CLI
+                            visible: root.accounts.length > 1
+                            enabled: !root.pending
+                            // Shrinks (and elides the name) before it can reach the wordmark or the switch.
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: implicitWidth
+                            Layout.rightMargin: Kirigami.Units.largeSpacing
+                            Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium + leftPadding + rightPadding
+                            contentItem: RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+                                Kirigami.Icon {
+                                    source: "system-switch-user-symbolic"
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                }
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: root.accounts.find(a => a.current)?.network ?? ""
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            QQC2.ToolTip.text: i18n("Switch account")
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            onClicked: accountMenu.open()
+                            QQC2.Menu {
+                                id: accountMenu
+                                y: parent.height + Kirigami.Units.smallSpacing
+                                width: Math.max(parent.width, Kirigami.Units.gridUnit * 14)
+                                Repeater {
+                                    model: root.accounts
+                                    QQC2.MenuItem {
+                                        id: entry
+                                        required property var modelData
+                                        checkable: true
+                                        checked: modelData.current
+                                        implicitHeight: Kirigami.Units.gridUnit * 2.6
+                                        onTriggered: {
+                                            root.switchAccount(modelData)
+                                            checked = Qt.binding(() => modelData.current) // a click breaks the binding, so a cancelled prompt would leave two ticks
+                                        }
+                                        // Two lines per account: the network, and its address underneath; a tick marks the active one.
+                                        contentItem: RowLayout {
+                                            spacing: Kirigami.Units.largeSpacing
+                                            Kirigami.Icon {
+                                                source: "network-server-symbolic"
+                                                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 0
+                                                QQC2.Label {
+                                                    Layout.fillWidth: true
+                                                    text: entry.modelData.network
+                                                    font.bold: entry.modelData.current
+                                                    elide: Text.ElideRight
+                                                }
+                                                QQC2.Label {
+                                                    Layout.fillWidth: true
+                                                    text: entry.modelData.email + " · " + entry.modelData.slug + ".twingate.com"
+                                                    opacity: 0.65
+                                                    font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                            Kirigami.Icon {
+                                                visible: entry.modelData.current
+                                                source: "checkmark-symbolic"
+                                                color: Kirigami.Theme.highlightColor
+                                                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                            }
+                                        }
+                                        indicator: null
+                                    }
+                                }
+                            }
+                        }
                         QQC2.Switch {
                             enabled: root.link !== "missing" && !root.pending
                             checked: root.active

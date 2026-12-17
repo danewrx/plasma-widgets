@@ -19,6 +19,7 @@ The screenshots use sample data.
 - **Resource list** with each resource's own favicon and port. Click one to open it in your browser.
 - **Sign-in handling**: when Twingate needs you to sign in, the popup says so and has a button that opens the sign-in page.
 - **Quick actions** to connect and disconnect from the switch, the right-click menu or the panel icon.
+- **Account switcher**: if you have more than one account on the CLI (`twingate account list`), an account button next to the switch lists them and switches between them. It asks for your password, like the switch, and only appears with two or more accounts.
 - **Configurable clicks**: choose what left-click does, and middle-click does the other thing (or nothing).
 - **Theme-aware**: uses your Plasma colors by default, or green/red, or colors you choose.
 - **Helpful errors** when the Twingate client isn't installed or its status can't be read.
