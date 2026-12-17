@@ -305,7 +305,7 @@ PlasmoidItem {
                                         contentItem: RowLayout {
                                             spacing: Kirigami.Units.largeSpacing
                                             Kirigami.Icon {
-                                                source: "user-identity-symbolic"
+                                                source: "network-server-symbolic"
                                                 Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                                                 Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                                             }
