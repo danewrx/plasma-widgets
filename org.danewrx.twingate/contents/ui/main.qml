@@ -255,16 +255,31 @@ PlasmoidItem {
                         IconView { // wordmark: follows the theme text color (white on dark, black on light), not the state
                             Layout.preferredHeight: Kirigami.Units.gridUnit * 1.5
                             Layout.preferredWidth: Layout.preferredHeight * 748 / 166
+                            Layout.minimumWidth: Layout.preferredWidth
                             value: Qt.resolvedUrl("../icons/twingate-wordmark.png").toString()
                             tintColor: Kirigami.Theme.textColor
                         }
-                        Item { Layout.fillWidth: true }
+                        Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
                         QQC2.ToolButton { // only worth showing with more than one account on the CLI
                             visible: root.accounts.length > 1
                             enabled: !root.pending
-                            icon.name: "system-switch-user-symbolic"
-                            text: root.accounts.find(a => a.current)?.network ?? ""
-                            display: QQC2.AbstractButton.TextBesideIcon
+                            // Shrinks (and elides the name) before it can reach the wordmark or the switch.
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: implicitWidth
+                            Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium + leftPadding + rightPadding
+                            contentItem: RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+                                Kirigami.Icon {
+                                    source: "system-switch-user-symbolic"
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                }
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: root.accounts.find(a => a.current)?.network ?? ""
+                                    elide: Text.ElideRight
+                                }
+                            }
                             QQC2.ToolTip.text: i18n("Switch account")
                             QQC2.ToolTip.visible: hovered
                             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
