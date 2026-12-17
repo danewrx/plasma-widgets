@@ -294,7 +294,10 @@ PlasmoidItem {
                                         text: modelData.network + " — " + modelData.slug + ".twingate.com"
                                         checkable: true
                                         checked: modelData.current
-                                        onTriggered: root.switchAccount(modelData)
+                                        onTriggered: {
+                                            root.switchAccount(modelData)
+                                            checked = Qt.binding(() => modelData.current) // a click breaks the binding, so a cancelled prompt would leave two ticks
+                                        }
                                     }
                                 }
                             }
