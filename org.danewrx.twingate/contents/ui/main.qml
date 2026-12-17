@@ -286,18 +286,54 @@ PlasmoidItem {
                             onClicked: accountMenu.open()
                             QQC2.Menu {
                                 id: accountMenu
-                                y: parent.height
+                                y: parent.height + Kirigami.Units.smallSpacing
+                                width: Math.max(parent.width, Kirigami.Units.gridUnit * 14)
                                 Repeater {
                                     model: root.accounts
                                     QQC2.MenuItem {
+                                        id: entry
                                         required property var modelData
-                                        text: modelData.network + " — " + modelData.slug + ".twingate.com"
                                         checkable: true
                                         checked: modelData.current
+                                        implicitHeight: Kirigami.Units.gridUnit * 2.6
                                         onTriggered: {
                                             root.switchAccount(modelData)
                                             checked = Qt.binding(() => modelData.current) // a click breaks the binding, so a cancelled prompt would leave two ticks
                                         }
+                                        // Two lines per account: the network, and its address underneath; a tick marks the active one.
+                                        contentItem: RowLayout {
+                                            spacing: Kirigami.Units.largeSpacing
+                                            Kirigami.Icon {
+                                                source: "user-identity-symbolic"
+                                                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 0
+                                                QQC2.Label {
+                                                    Layout.fillWidth: true
+                                                    text: entry.modelData.network
+                                                    font.bold: entry.modelData.current
+                                                    elide: Text.ElideRight
+                                                }
+                                                QQC2.Label {
+                                                    Layout.fillWidth: true
+                                                    text: entry.modelData.email + " · " + entry.modelData.slug + ".twingate.com"
+                                                    opacity: 0.65
+                                                    font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                            Kirigami.Icon {
+                                                visible: entry.modelData.current
+                                                source: "checkmark-symbolic"
+                                                color: Kirigami.Theme.highlightColor
+                                                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                            }
+                                        }
+                                        indicator: null
                                     }
                                 }
                             }
